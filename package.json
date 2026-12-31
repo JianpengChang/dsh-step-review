@@ -1,0 +1,56 @@
+{
+  "name": "@local/dsh-step-review",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Review-gated steps for DeepSeek Harness: one Timeline leaf per turn, then a GitHub-style line-comment review before the next step.",
+  "license": "MIT",
+  "author": "Chang Jianpeng <changjianpeng@kylinos.cn>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JianpengChang/dsh.git"
+  },
+  "homepage": "https://github.com/JianpengChang/dsh#readme",
+  "bugs": {
+    "url": "https://github.com/JianpengChang/dsh/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "code-review",
+    "timeline",
+    "diff"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "scripts": {
+    "test": "node test/panel.mjs && node test/host.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": false
+    }
+  }
+}

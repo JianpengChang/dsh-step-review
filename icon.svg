@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Step review">
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2">
+    <path d="M7 10h10" opacity=".35"/>
+    <path d="M7 16h14" stroke="#01a241"/>
+    <path d="M7 22h7" opacity=".35"/>
+    <path d="M7 28h11" stroke="#ba2723"/>
+  </g>
+  <path d="M23 6h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4l-3 3v-3h-0a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="currentColor" opacity=".12"/>
+  <path d="M23 6h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4l-3 3v-3h-0a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/>
+</svg>

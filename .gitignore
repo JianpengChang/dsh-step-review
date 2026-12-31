@@ -1,0 +1,7 @@
+# Development notes kept out of the published tree.
+docs/
+
+# Local installs and logs
+node_modules/
+*.log
+.DS_Store
