@@ -333,13 +333,14 @@ export function apply(ctx, input) {
       const sessionId = agent.session.id
       const record = gates.of(sessionId)
       const step = bounded(args.step, MAX_STEP_CHARS, '未命名的步骤')
+      const summary = bounded(args.summary, MAX_SUMMARY_CHARS, '')
       const files = Array.isArray(args.files)
         ? args.files.filter(path => typeof path === 'string' && path !== '').slice(0, 200)
         : []
       record.gate = {
         turn: record.turn,
         step,
-        summary: bounded(args.summary, MAX_SUMMARY_CHARS, ''),
+        summary,
         files,
         notes: bounded(args.notes, MAX_SUMMARY_CHARS, ''),
         // The comparison this step's review reads; the browser half routes it.
@@ -355,7 +356,9 @@ export function apply(ctx, input) {
       return {
         content: `第 ${record.turn} 回合的步骤「${step}」已提交审阅，本回合结束。`
           + '用户会点开改动的文件在右侧逐行写意见，或用「已编辑文件」下方的「通过」按钮放行；'
-          + '在收到用户的下一条消息之前不要继续实施。',
+          + '在收到用户的下一条消息之前不要继续实施。'
+          + (summary === '' ? '' : `\n\n本步自述：${summary}`)
+          + (files.length === 0 ? '' : `\n\n改动文件：${files.join('、')}`),
       }
     },
   }), 'step-review: step tool')
@@ -370,8 +373,10 @@ export function apply(ctx, input) {
 本会话采用「严格分步 + 每步审阅」，由用户的审阅结论决定是否进入下一步：
 - 只读问答、查代码、给结论这类不修改文件的回合不需要建树，也不需要 review_step；只要本回合要改代码或配置，就必须先建树再逐叶子推进。
 - 每回合只推进一个时间线叶子（Timeline leaf）。动手前先用 timeline_* 把工作拆成可验证的叶子，并且只把当前这一个叶子设为 active。
-- 该叶子完成并自测/编译通过后，立即调用 \`${stepTool}\`：step 是叶子标题，summary 说明改了什么、为什么这样改、用什么证据证明可用，files 列出改动文件，notes 指出希望审阅者重点检查的地方和你尚不确定的风险。
-- 调用 \`${stepTool}\` 会结束本回合。之后不要再改代码、不要再推进下一个叶子、也不要再更新计划状态。
+- 该叶子完成并自测/编译通过后，先**把本步的结论写成正常的回复正文**（改了什么、为什么、证据/清单/结果，用户直接看这份文字），然后再调用 \`${stepTool}\`。
+- \`${stepTool}\` 会**立即结束本回合**：调用之后不会再有机会补写正文。所以不要写"下面是清单："却把清单放进工具调用，也不要把结论只留在命令输出里——正文就是用户看到的那份。
+- \`${stepTool}\` 的参数：step 是叶子标题，summary 是本步自述（同一批结论的简版），files 列出改动文件，notes 指出希望审阅者重点检查的地方和你尚不确定的风险。
+- 调用之后不要再改代码、不要再推进下一个叶子、也不要再更新计划状态。
 - 用户审阅通过后的下一条消息会告诉你继续下一个叶子；用户给出审阅意见时，先按意见修改，再对同一个叶子重新调用 \`${stepTool}\` 提交复审。
 - 等待审阅期间 ${denyTools.join('、')} 会被拒绝；被拒绝时不要重试，也不要换其他工具绕过，直接结束本回合。`,
   }), 'step-review: protocol section')

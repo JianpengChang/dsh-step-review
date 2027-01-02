@@ -111,6 +111,8 @@ const result = captured.tool.execute(
   { agent, callId: 'call-9', concludeTurn: () => { concluded += 1 } },
 )
 assert(result.content.includes('锁序改造'), 'tool result must name the step')
+assert(result.content.includes('本步自述：放锁后再调 zvfs'), `tool result must carry the step account: ${result.content}`)
+assert(result.content.includes('改动文件：drivers/a.c'), 'tool result must list the changed files')
 assert(concluded === 1, 'review_step must conclude the turn')
 console.log('OK  review_step concluded the turn and recorded the gate')
 
