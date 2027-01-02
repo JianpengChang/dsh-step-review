@@ -18,6 +18,7 @@ An agent that finishes a whole feature in one turn hands you one giant diff at t
 ## Features
 
 - **One step per turn.** The agent finishes a leaf, then calls the `review_step` tool, which records the step and calls `concludeTurn()`. The turn ends deterministically instead of relying on the model to stop.
+- **Review only what changed files.** Steps that edit source, configuration, or documentation pause for a verdict — press **Pass** and the diff panel takes comments. Steps that only install tools, build, or investigate still pause, but their control reads **Continue**: no verdict, no diff to judge.
 - **Mutation freeze.** Once a leaf is marked done (`status: "done"` or a filled `done: [n, n]` counter), `write`, `edit`, `apply_patch`, `str_replace_editor`, `bash`, `subagent` and `subagent_fork` are denied. Denials happen in `tools/pre-execute`, before any approval prompt, with `tools.guard` as the monotonic backstop. The model receives the reason.
 - **Line comments on the diff.** The shipped change-review panel is taken over: click an edited file, get the same diff as before, and comment on any line with the `+` gutter (⌘/Ctrl+Enter saves, Esc cancels). Unified and side-by-side, line wrap, and open-in-application are all there.
 - **Comments are not always change requests.** "Why is it written this way?" and "confirm this is intended" are normal reviews. Delivered feedback asks the agent to **answer every point** — change the code where a change is needed, explain where it is not.
@@ -59,8 +60,11 @@ A bundle row may carry `config`:
 |---|---|---|
 | `stepTool` | `review_step` | Name of the tool that submits a step for review |
 | `denyTools` | `["write","edit","apply_patch","str_replace_editor","bash","subagent","subagent_fork"]` | Tools refused while a step waits |
+| `pause` | `always` | `always` pauses every leaf, `files` only ones that edited files, `never` runs the whole plan in one turn |
 
 `subagent` is denied by default because a subagent runs in its own session, which a session-keyed freeze cannot see. **New write tools (an SSH/MCP editor, for example) must be added to this list**, or they will bypass the freeze.
+
+Freezing follows the same rule as the gate: a turn is only frozen once it has edited files, so an installation or investigation step keeps its ordinary behavior.
 
 ## How it works
 

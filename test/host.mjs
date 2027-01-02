@@ -78,13 +78,24 @@ emit('turn/start', { turn: 3 })
 const guardFor = (name) => captured.guards[0]({ name, agent })
 assert(guardFor('write') === undefined, 'write must be allowed before a step finishes')
 
+// A finished leaf in a turn that edited nothing must not freeze the turn: an
+// install or investigation step keeps its ordinary behavior.
+emit('tool/call', { turn: 3, step: 1, callId: 'n0', name: 'timeline_tasks', arguments: JSON.stringify({ tree: 't1', tasks: [{ id: 'a', status: 'done' }] }) })
+emit('tool/result', { turn: 3, step: 1, message: { source: { callId: 'n0' } } })
+assert(guardFor('bash') === undefined, 'a leaf finished without file edits must not freeze')
+assert(captured.contexts[0].text({ agent }).includes('暂停本回合'), 'a fileless leaf gets the pause wording')
+console.log('OK  a leaf finished without file edits does not freeze')
+emit('turn/start', { turn: 3 })
+
 // A timeline update that only starts a leaf must not freeze the turn.
 emit('tool/call', { turn: 3, step: 1, callId: 'c1', name: 'timeline_tasks', arguments: JSON.stringify({ tree: 't1', tasks: [{ id: 'a', status: 'active' }] }) })
 emit('tool/result', { turn: 3, step: 1, message: { source: { callId: 'c1' } } })
 assert(guardFor('write') === undefined, 'starting a leaf must not freeze the turn')
 console.log('OK  starting a leaf leaves edits allowed')
 
-// Finishing a leaf freezes mutations until the gate is answered.
+// Finishing a leaf after editing files freezes mutations until the gate is answered.
+emit('tool/call', { turn: 3, step: 1, callId: 'c3', name: 'write', arguments: JSON.stringify({ file_path: 'drivers/a.c' }) })
+emit('tool/result', { turn: 3, step: 1, message: { source: { callId: 'c3' } } })
 emit('tool/call', { turn: 3, step: 1, callId: 'c2', name: 'timeline_tasks', arguments: JSON.stringify({ tree: 't1', tasks: [{ id: 'a', status: 'done' }] }) })
 emit('tool/result', { turn: 3, step: 1, message: { source: { callId: 'c2' } } })
 const denial = guardFor('write')
@@ -212,6 +223,9 @@ console.log('OK  a plain review is delivered; empty and gateless approvals are r
 
 // ---- approve path --------------------------------------------------------
 
+// A turn that edited a file makes its step a review step.
+emit('tool/call', { turn: 4, step: 1, callId: 'c4', name: 'edit', arguments: JSON.stringify({ file_path: 'Kconfig' }) })
+emit('tool/result', { turn: 4, step: 1, message: { source: { callId: 'c4' } } })
 captured.tool.execute({ step: '第二步', summary: '新增 Kconfig 开关。' }, { agent, callId: 'call-10', concludeTurn: () => { concluded += 1 } })
 const approved = await submitRoute.fetch(new Request('http://local/api/step-review.submit', {
   method: 'POST', headers: { 'content-type': 'application/json' },
@@ -221,11 +235,25 @@ assert(approved.status === 200, `approve failed with ${approved.status}`)
 const approveText = followups.at(-1).content.map(block => block.text).join('\n')
 assert(approveText.includes('审阅通过'), `approve message wrong: ${approveText.slice(0, 80)}`)
 
+// A step that edited nothing is a pause only: approving it reads as "continue".
+emit('turn/start', { turn: 5 })
+captured.tool.execute({ step: '装工具', summary: '安装了 understand skills。', review: false }, { agent, callId: 'call-12', concludeTurn: () => { concluded += 1 } })
+const resumed = await submitRoute.fetch(new Request('http://local/api/step-review.submit', {
+  method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ sessionId, turn: 5, decision: 'approve' }),
+}))
+assert(resumed.status === 200, `pausing step failed to resume: ${resumed.status}`)
+const resumeText = followups.at(-1).content.map(block => block.text).join('\n')
+assert(resumeText.includes('已完成'), `pause-only step must not claim a review: ${resumeText.slice(0, 80)}`)
+assert(!resumeText.includes('审阅通过'), 'a pause-only step is not a review approval')
+assert(followups.at(-1).source.summary.includes('继续'), 'the notice of a pause-only step must say continue')
+console.log('OK  a pause-only step resumes with continue wording')
+
 // A verdict with only a note is a revision, not an approval.
 captured.tool.execute({ step: '第三步', summary: '补 Kconfig 依赖。' }, { agent, callId: 'call-11', concludeTurn: () => { concluded += 1 } })
 const noted = await submitRoute.fetch(new Request('http://local/api/step-review.submit', {
   method: 'POST', headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ sessionId, turn: 4, decision: 'approve', note: '别忘了 Kconfig 依赖' }),
+  body: JSON.stringify({ sessionId, decision: 'approve', note: '别忘了 Kconfig 依赖' }),
 }))
 assert(noted.status === 200, `noted verdict failed with ${noted.status}`)
 const notedText = followups.at(-1).content.map(block => block.text).join('\n')
@@ -235,6 +263,8 @@ console.log('OK  a note-only verdict is delivered as a revision')
 
 // Completing a task through its counter, not its status, also ends the step.
 emit('turn/start', { turn: 5 })
+emit('tool/call', { turn: 5, step: 1, callId: 'c8', name: 'apply_patch', arguments: '{}' })
+emit('tool/result', { turn: 5, step: 1, message: { source: { callId: 'c8' } } })
 emit('tool/call', { turn: 5, step: 1, callId: 'c9', name: 'timeline_tasks', arguments: JSON.stringify({ tree: 't1', tasks: [{ id: 'a', done: [2, 2] }] }) })
 emit('tool/result', { turn: 5, step: 1, message: { source: { callId: 'c9' } } })
 assert(guardFor('write') !== undefined, 'a filled done counter must freeze the turn')

@@ -330,6 +330,22 @@ await flush()
 if (other.tree !== null) throw new Error('pass control must render nothing for an unrelated turn')
 console.log('OK  an unrelated turn shows no pass control')
 
+// A step that edited no files only paused: its control reads "continue".
+globalThis.fetch = fakeFetch({
+  '/api/step-review.state': () => ({
+    turn: 2,
+    gate: { turn: 2, step: '装工具', summary: '', files: [], reviewNeeded: false },
+    decided: null,
+    changesSeq: 7,
+  }),
+}).fetch
+const pausedApp = mount(Pass, passProps)
+await flush()
+const resumeButton = buttonWith(pausedApp.tree ?? { children: [] }, '继续')
+if (resumeButton === undefined) throw new Error('a pause-only step must offer 继续')
+if (buttonWith(pausedApp.tree, '通过') !== undefined) throw new Error('a pause-only step must not ask for 通过')
+console.log('OK  a pause-only step offers 继续 instead of 通过')
+
 // ---- the submit channel's refusals ---------------------------------------
 
 const submitFace = faces['sidebar.right.pane.tab'].submitReview

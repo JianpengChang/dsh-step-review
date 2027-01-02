@@ -52,6 +52,9 @@ window.__ModuleLoader__.load({
       pass: '通过',
       passTitle: '通过这一步，AI 继续下一步',
       passed: '已通过',
+      resume: '继续',
+      resumeTitle: '本步没有文件改动，点一下继续下一步',
+      resumed: '已继续',
       submit: '发送审阅意见',
       submitting: '提交中…',
       submitted: '已发送，AI 会逐条回应。',
@@ -591,15 +594,19 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // A step that edited no files only paused: the same control resumes it.
+      const needsReview = gate.reviewNeeded !== false
       return h('div', { className: 'sr-pass' },
         h('style', null, STYLE),
         notice === undefined ? null : h('span', { className: 'sr-pass-notice' }, notice),
         h('button', {
           type: 'button', className: 'sr-button', 'data-variant': 'outline',
-          title: text('passTitle'),
+          title: text(needsReview ? 'passTitle' : 'resumeTitle'),
           disabled: busy || decided !== null,
           onClick: () => { void approve() },
-        }, iconPass(), decided === null ? text('pass') : text('passed')))
+        }, iconPass(), decided === null
+          ? text(needsReview ? 'pass' : 'resume')
+          : text(needsReview ? 'passed' : 'resumed')))
     }
 
     /** One small chevron for the file picker, drawn rather than imported. */

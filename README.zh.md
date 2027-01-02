@@ -9,6 +9,7 @@ DeepSeek Harness 的「分步审阅」插件：按 Timeline 每回合只推进�
 ## 特性
 
 - **一步一回合**：agent 每回合只推进一个 Timeline 叶子，完成后调用 `review_step` 工具，工具用 `concludeTurn()` 确定性地结束回合——于是这一回合的 `workspace/changes` 差分**正好等于这一步的改动**。
+- **只审阅改了文件的步骤**：改源码 / 配置 / 文档的步骤需要审阅——点「通过」放行，右侧面板可以逐行评论；装工具、跑构建、只读调查这类步骤只暂停，按钮是「继续」，不需要给结论。
 - **等审阅期间改不了代码**：叶子标记完成（`status: "done"` 或 `done: [n, n]` 填满）之后，`write` / `edit` / `apply_patch` / `str_replace_editor` / `bash` / `subagent` / `subagent_fork` 全部被拒。`tools/pre-execute` 在审批弹窗之前就拦，`tools.guard` 再做一层单调兜底；拒绝理由直接回给模型。
 - **GitHub PR 式的行内评论**：接管官方「变更」审阅面板，点已编辑文件 → 右侧 diff → 每行左侧 `+` 写意见（`Ctrl/⌘+Enter` 保存，`Esc` 取消）。单栏/分栏、换行、用系统应用打开都在。
 - **意见不一定是"改代码"**：可以问「为什么这么写」、要求解释、或只是确认。投递给 AI 的消息要求**逐条回应**——该改的改，不该改的说明原因，而不是一律返工。
@@ -50,8 +51,11 @@ bundle 行可带 `config`：
 |---|---|---|
 | `stepTool` | `review_step` | 提交审阅的工具名 |
 | `denyTools` | `["write","edit","apply_patch","str_replace_editor","bash","subagent","subagent_fork"]` | 等待审阅期间被拒绝的工具 |
+| `pause` | `always` | `always` 每步都暂停；`files` 只有改了文件的步骤暂停；`never` 不停，一次做完整个计划 |
 
 `subagent` 默认也在名单里：子 agent 跑在自己的会话，按会话冻结看不见它。**以后新装的写工具（例如 SSH/MCP 编辑器）要手动加进这个名单**，否则能绕过冻结。
+
+冻结与门禁同一条规则：**当前回合并没改过文件时不会冻结**，安装/调查类步骤保持原来的行为。
 
 ## 工作原理
 
